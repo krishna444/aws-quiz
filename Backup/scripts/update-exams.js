@@ -25,7 +25,7 @@ function delay(ms) {
 async function generateDetailedExplanation(question, options, correctIndices) {
     const correctAnswersText = correctIndices.map(idx => options[idx]).join(', ');
 
-    const prompt1 = `You are an expert AWS Certified Solutions Architect instructor. 
+const prompt_detail = `You are an expert AWS Certified Solutions Architect instructor. 
 Analyze the following exam question and generate an in-depth, structured explanation.
 
 Question: ${question}
@@ -58,15 +58,36 @@ Explain each incorrect option individually. Mention when an alternative would ac
 
 Keep explanations concise but technically accurate. Use simple, clear English. Avoid repetition, unsupported claims and unnecessary details. Never guess when uncertain.
 `;
+const max_tokens_detail = 4500;
+
+const max_tokens_simple = 1500;
+const prompt_simple = `You are an AWS Certified Solutions Architect - Associate (SAA-C03) expert. I will provide an exam question, its options, and the correct answer.
+
+Analyze the question to identify its official AWS SAA-C03 exam domain, and write a concise, structured explanation covering why the correct answer meets all scenario requirements and why plausible incorrect options fall short.
+
+**Rules:**
+- Keep explanations concise, technically accurate, and written in simple, clear English.
+- Avoid repetition, unsupported claims, and unnecessary details.
+- Never guess when uncertain; rely strictly on official AWS documentation and best practices.
+- **Handling Incorrect Options:** Handling Incorrect Options: Do NOT use "A is incorrect" or "B is incorrect" labels. Only address plausible distractors that could easily be confused with the correct answer (e.g., Availability vs. Durability). Strictly ignore and do not mention incorrect options that test a completely different concept (e.g., performance metrics in a durability question).
+
+**Format your response strictly using this Markdown layout:**
+**AWS Domain:** [Specify AWS Domain: Design Secure Architectures / Design Resilient Architectures / Design High-Performing Architectures / Design Cost-Optimized Architectures]
+**Explanation:** [Short explanation of why the correct answer best satisfies the scenario, followed by a brief summary of why plausible distractors fail to meet the requirements.]
+
+**Input:**
+- **Question:** ${question}
+- **Options:** ${options.join('\n')}
+- **Correct Answer:** ${correctAnswersText}`
 
     let attempts = 0;
     while (attempts < 5) {
         try {
             const response = await openai.chat.completions.create({
                 model: MODEL_NAME,
-                messages: [{ role: 'user', content: prompt1 }],
+                messages: [{ role: 'user', content: prompt_detail }],
                 temperature: 0.1,
-                max_tokens: 4500
+                max_tokens: max_tokens_detail
             });
 
             return response.choices[0]?.message?.content?.trim() || `**Correct Answer:** ${correctAnswersText}`;
@@ -172,7 +193,7 @@ async function main() {
     //} else {
     //    console.log(`Target directory ${targetFolder} does not exist. Update path in script.`);
     //}
-    const targetFile = path.join(__dirname, 'comcave_saa_c03.json');
+    const targetFile = path.join(__dirname, 'chatgpt_detail_saa_c03.json');
     await processLocalJsonFile(targetFile);
 
     console.log("\n🎉 All tasks finished!");
